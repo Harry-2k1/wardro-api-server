@@ -1,0 +1,21 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongo-data:/data/db
+
+  api:
+    build: .
+    depends_on:
+      - mongo
+    env_file: .env
+    environment:
+      MONGO_URI: mongodb://mongo:27017/wardro
+    ports:
+      - '4000:4000'
+
+volumes:
+  mongo-data:

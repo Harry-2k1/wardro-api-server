@@ -1,0 +1,44 @@
+# Full Wardro stack (Mongo + API + storefront + admin) for production-like local runs.
+# Expects the three repos checked out side by side:
+#   wardro-api/  wardro-web/  wardro-admin/
+# Usage: docker compose -f docker-compose.stack.yml up --build
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    env_file: .env
+    environment:
+      MONGO_URI: mongodb://mongo:27017/wardro
+      CORS_ORIGINS: http://localhost:8080,http://localhost:8081
+      PUBLIC_UPLOAD_BASE_URL: http://localhost:8080
+      TRUST_PROXY: 1
+    volumes:
+      - uploads:/app/uploads
+
+  web:
+    build: ../wardro-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - '8080:80'
+
+  admin:
+    build: ../wardro-admin
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - '8081:80'
+
+volumes:
+  mongo-data:
+  uploads:
