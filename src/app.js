@@ -9,6 +9,7 @@ import pinoHttp from 'pino-http';
 import mongoose from 'mongoose';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
+import { ensureDb } from './config/db.js';
 import { apiLimiter } from './middlewares/rateLimit.js';
 import { errorHandler, notFound } from './middlewares/error.js';
 import apiRoutes from './routes/index.js';
@@ -67,4 +68,23 @@ export function createApp() {
   app.use(errorHandler);
 
   return app;
+}
+
+/**
+ * Default export for serverless hosts (Vercel) that import this module as the entrypoint.
+ * Long-running deployments use src/server.js instead, which calls createApp() directly.
+ */
+let app;
+export default async function handler(req, res) {
+  try {
+    await ensureDb();
+  } catch (err) {
+    logger.error({ err }, 'MongoDB connection failed');
+    res.statusCode = 503;
+    res.setHeader('content-type', 'application/json');
+    res.end(JSON.stringify({ error: { code: 'DB_UNAVAILABLE', message: 'Service temporarily unavailable' } }));
+    return;
+  }
+  app ||= createApp();
+  return app(req, res);
 }
